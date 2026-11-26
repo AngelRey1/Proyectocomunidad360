@@ -1,0 +1,517 @@
+{
+  "info": {
+    "_postman_id": "e61f228e-1e28-4b27-bc4c-3a2a3d8e7c31",
+    "name": "Community 360 - Fases 3 a 6",
+    "description": "Colección guiada de autenticación, consultas REST y pruebas de actualización en vivo. Importar no ejecuta peticiones. Las solicitudes de Fase 5-6 escriben y eliminan registros; ejecutar solo cuando estés listo y con un usuario de prueba que tenga consentimiento geográfico.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Fase 3",
+      "description": "Autenticación. Ejecuta Login real primero; la colección guarda el token en el entorno activo.",
+      "item": [
+        {
+          "name": "Login real",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificador\": \"{{adminIdentifier}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login",
+            "description": "POST /auth/login. Requiere las variables adminIdentifier y adminPassword en Community360 Local. No guardes ni compartas la contraseña."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login responde 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('La respuesta contiene token', function () { pm.expect(body.token).to.be.a('string').and.not.empty; });",
+                  "if (body.token) pm.environment.set('token', body.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login falso",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identificador\": \"postman.invalido@example.invalid\",\n  \"password\": \"credencial_invalida\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Credenciales incorrectas responden 401', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Con token",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/perfil"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('El perfil acepta el token', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sin token",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": "{{baseUrl}}/auth/perfil"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La ruta protegida rechaza la petición sin token', function () { pm.response.to.have.status(401); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Dashboard protegido",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/dashboard/protegido"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('El dashboard protegido acepta el token', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fase 4",
+      "description": "Consultas REST de solo lectura. Requieren que Login real se haya ejecutado primero, excepto Health.",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "auth": { "type": "noauth" },
+            "url": "{{baseUrl}}/health"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La API está disponible', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "KPIs",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/usuarios/kpis"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('KPIs responde 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuarios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/usuarios?page=1&limit=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Listado de usuarios responde 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuario de prueba",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/usuarios/{{idUsuarioConsentido}}",
+            "description": "Consulta el usuario cuyo ID configuraste en el entorno. Confirma su consentimiento antes de probar interacciones."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('idUsuarioConsentido')) throw new Error('Configura idUsuarioConsentido en Community360 Local antes de enviar.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('El usuario existe', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Interacciones",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/interacciones?page=1&limit=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Listado de interacciones responde 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cuarentena",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/cuarentena?page=1&limit=5"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Listado de cuarentena responde 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Métricas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/metricas/dashboard"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Métricas del dashboard responde 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Fase 5-6 En vivo",
+      "description": "Estas peticiones modifican datos. Importar la colección no las ejecuta. Para probar WebSockets, abre el dashboard del backend en otra pestaña antes de enviarlas. POST válido → PUT → PATCH → DELETE; POST huérfano → DELETE cuarentena.",
+      "item": [
+        {
+          "name": "POST válida",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_usuario\": \"{{idUsuarioConsentido}}\",\n  \"canal\": \"Telegram\",\n  \"tipo\": \"mensaje\",\n  \"texto\": \"Prueba controlada desde Postman para validar actualización en vivo.\",\n  \"tema\": \"prueba_postman\",\n  \"sentimiento\": 0.7,\n  \"pais\": \"México\",\n  \"estado\": \"Yucatán\",\n  \"ciudad\": \"Mérida\",\n  \"etiquetas\": [\"prueba\", \"postman\", \"websocket\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/interacciones",
+            "description": "Escribe una interacción de prueba y guarda automáticamente su _id en idInteraccion."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('idUsuarioConsentido')) throw new Error('Configura idUsuarioConsentido con un usuario válido cuyo consentimiento_datos sea si.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La interacción se creó', function () { pm.response.to.have.status(201); });",
+                  "const body = pm.response.json();",
+                  "if (body.documento && body.documento._id) pm.environment.set('idInteraccion', body.documento._id);",
+                  "pm.test('Se guardó el ID para las siguientes pruebas', function () { pm.expect(body.documento && body.documento._id).to.be.a('string').and.not.empty; });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT modificar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"texto\": \"Texto reemplazado con PUT desde Postman.\",\n  \"tema\": \"prueba_actualizada\",\n  \"sentimiento\": -0.4,\n  \"etiquetas\": [\"postman\", \"actualizada\"]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/interacciones/{{idInteraccion}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('idInteraccion')) throw new Error('Ejecuta POST válida antes de PUT modificar.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PUT modifica la interacción', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH parcial",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sentimiento\": 0.3\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/interacciones/{{idInteraccion}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('idInteraccion')) throw new Error('Ejecuta POST válida antes de PATCH parcial.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('PATCH parcial responde 200', function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE interacción",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/interacciones/{{idInteraccion}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('idInteraccion')) throw new Error('Ejecuta POST válida antes de DELETE interacción.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Se eliminó la interacción de prueba', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) pm.environment.unset('idInteraccion');"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST huérfana",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_usuario\": \"{{idUsuarioHuerfano}}\",\n  \"canal\": \"Discord\",\n  \"tipo\": \"mensaje\",\n  \"texto\": \"Prueba para confirmar el aislamiento de referencias inexistentes.\",\n  \"tema\": \"prueba_cuarentena\",\n  \"sentimiento\": -0.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": "{{baseUrl}}/interacciones",
+            "description": "Crea un registro de cuarentena con ID de usuario generado automáticamente."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set('idUsuarioHuerfano', 'POSTMAN_NO_EXISTE_' + Date.now());"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('La interacción huérfana se aisló en cuarentena', function () { pm.response.to.have.status(202); });",
+                  "const body = pm.response.json();",
+                  "if (body.documento && body.documento._id) pm.environment.set('idCuarentena', body.documento._id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE cuarentena",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/cuarentena/{{idCuarentena}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('idCuarentena')) throw new Error('Ejecuta POST huérfana antes de DELETE cuarentena.');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Se eliminó el registro de cuarentena de prueba', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) pm.environment.unset('idCuarentena');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cierre",
+      "description": "Ejecuta al final: revoca el JWT y guarda la revocación en Turso.",
+      "item": [
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/logout",
+            "description": "Finaliza la sesión usada por la colección. Requiere un token válido."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logout responde 200', function () { pm.response.to.have.status(200); });",
+                  "if (pm.response.code === 200) pm.environment.unset('token');"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

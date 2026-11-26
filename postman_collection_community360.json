@@ -1,0 +1,196 @@
+{
+  "info": {
+    "name": "COMMUNITY 360 - Pruebas REST y WebSockets (Fases 3 a 6)",
+    "description": "Pruebas de autenticación y operaciones REST. Para WebSockets, mantener abierto el dashboard y observar los cambios descritos en la guía de pruebas.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:4000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idInteraccion",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idUsuarioConsentido",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "idCuarentena",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Iniciar Sesión (Obtener JWT)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const response = pm.response.json();",
+              "if (response.token) {",
+              "    pm.collectionVariables.set('token', response.token);",
+              "    console.log('Token JWT almacenado en variables');",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"identificador\": \"{{adminIdentifier}}\",\n  \"password\": \"{{adminPassword}}\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth/login",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "login"]
+        }
+      }
+    },
+    {
+      "name": "2. POST - Nueva Interacción Válida (Ver en Dashboard)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.documento && res.documento._id) {",
+              "    pm.collectionVariables.set('idInteraccion', res.documento._id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_usuario\": \"{{idUsuarioConsentido}}\",\n  \"canal\": \"Telegram\",\n  \"tipo\": \"mensaje\",\n  \"texto\": \"Prueba controlada desde Postman: validar actualización del dashboard por WebSocket.\",\n  \"tema\": \"prueba_postman\",\n  \"sentimiento\": 0.7,\n  \"pais\": \"México\",\n  \"estado\": \"Yucatán\",\n  \"ciudad\": \"Mérida\",\n  \"etiquetas\": [\"prueba\", \"postman\", \"websocket\"]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/interacciones",
+          "host": ["{{baseUrl}}"],
+          "path": ["interacciones"]
+        }
+      }
+    },
+    {
+      "name": "3. POST - Interacción Huérfana (A Cuarentena en vivo)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const res = pm.response.json();",
+              "if (res.documento && res.documento._id) {",
+              "    pm.collectionVariables.set('idCuarentena', res.documento._id);",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"id_usuario\": \"POSTMAN_NO_EXISTE_20261125\",\n  \"canal\": \"Discord\",\n  \"tipo\": \"mensaje\",\n  \"texto\": \"Prueba controlada desde Postman para verificar el aislamiento en cuarentena.\",\n  \"tema\": \"prueba_cuarentena\",\n  \"sentimiento\": -0.5\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/interacciones",
+          "host": ["{{baseUrl}}"],
+          "path": ["interacciones"]
+        }
+      }
+    },
+    {
+      "name": "4. PUT - Reemplazar Interacción (Pulso amarillo en Dashboard)",
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"texto\": \"TEXTO REEMPLAZADO DESDE POSTMAN. La tarjeta del Dashboard se actualizó al instante.\",\n  \"tema\": \"prueba_actualizada\",\n  \"sentimiento\": 1.0,\n  \"etiquetas\": [\"postman\", \"actualizada\"]\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/interacciones/{{idInteraccion}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["interacciones", "{{idInteraccion}}"]
+        }
+      }
+    },
+    {
+      "name": "5. DELETE - Eliminar Interacción (Desvanecer en Dashboard)",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/interacciones/{{idInteraccion}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["interacciones", "{{idInteraccion}}"]
+        }
+      }
+    },
+    {
+      "name": "6. GET - Métricas Consolidadas (Turso SQL)",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/usuarios/kpis",
+          "host": ["{{baseUrl}}"],
+          "path": ["usuarios", "kpis"]
+        }
+      }
+    },
+    {
+      "name": "7. DELETE - Limpiar documento de cuarentena de prueba",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Authorization", "value": "Bearer {{token}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/cuarentena/{{idCuarentena}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["cuarentena", "{{idCuarentena}}"]
+        }
+      }
+    }
+  ]
+}
