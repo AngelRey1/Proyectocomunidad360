@@ -4125,7 +4125,7 @@
     const navItems = document.querySelectorAll('.nav-item');
     const viewPanels = document.querySelectorAll('.view-panel');
     const sidebarState = {
-      collapsed: localStorage.getItem('community360_sidebar_collapsed') === '1',
+      collapsed: localStorage.getItem('community360_sidebar_collapsed_v2') !== '0',
       preview: false,
       mobileOpen: false,
       suppressPreview: false
@@ -4169,7 +4169,7 @@
         sidebarState.collapsed = !sidebarState.collapsed;
         sidebarState.preview = false;
         sidebarState.suppressPreview = sidebarState.collapsed && suppressHoverOnCollapse;
-        localStorage.setItem('community360_sidebar_collapsed', sidebarState.collapsed ? '1' : '0');
+        localStorage.setItem('community360_sidebar_collapsed_v2', sidebarState.collapsed ? '1' : '0');
 
         if (sidebarState.suppressPreview) {
           setTimeout(() => {
