@@ -1,3 +1,21 @@
+# Variables de entorno (oculta el real, deja pasar el de ejemplo)
 .env
-node_modules/
+.env.*
 !.env.example
+
+# Dependencias
+node_modules/
+
+# Logs y caché
+*.log
+npm-debug.log*
+.cache/
+
+# Archivos del sistema operativo y editores
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Bases de datos locales o archivos temporales (opcional)
+*.sqlite
+*.db
