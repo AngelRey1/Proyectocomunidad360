@@ -6,6 +6,10 @@
 # Dependencias
 node_modules/
 
+# Archivos locales de Postman
+postman_collection*.json
+postman_environment*.json
+
 # Logs y caché
 *.log
 npm-debug.log*
